@@ -87,14 +87,39 @@ Compare results **per node** and **across the cluster**:
 
 ## 4. Present the Audit Report
 
-Deliver a concise summary containing:
+Always render the audit report using the **exact fixed table schema** below. Do
+**not** collapse passing checks into prose or omit any of the 12 rows.
 
-1. **Per-node comparison table** with clear status markers (`PASS`, `WARN`,
-   `FAIL`, `PENDING`).
-2. **Blocking issues first** (e.g., duplicate hostnames, active swap, missing
+### Required Table Template
+
+Columns must be: `Check Item` | one column per audited node (`<alias> (<ip>)`) | `Status`.
+`Status` must be strictly one of: `PASS`, `WARN`, `FAIL`, `PENDING`.
+
+```markdown
+| Check Item | <node-1> (<ip>) | <node-2> (<ip>) | <node-n> (<ip>) | Status |
+| :--- | :--- | :--- | :--- | :---: |
+| **OS** | `<OS>` | ... | ... | `PASS` |
+| **Hardware (CPU / RAM)** | `<CPU>C / <MEM>` | ... | ... | `PASS` / `WARN` / `FAIL` |
+| **Root Disk Free** | `<DISK_AVAIL>` | ... | ... | `PASS` / `WARN` |
+| **Hostname Uniqueness** | `<HOSTNAME>` | ... | ... | `PASS` / `FAIL` |
+| **Network & `/etc/hosts`** | `<IP> (<static/dhcp>) + hosts` | ... | ... | `PASS` / `WARN` / `FAIL` |
+| **Swap (Live / fstab)** | `<SWAP_ACTIVE> / <FSTAB_SWAP>` | ... | ... | `PASS` / `FAIL` |
+| **Firewall / SELinux** | `<FIREWALL> / <SELINUX>` | ... | ... | `PASS` / `WARN` |
+| **Time Sync (NTP)** | `<NTP_SYNC> (<UTC_TIME>)` | ... | ... | `PASS` / `WARN` / `FAIL` |
+| **Kernel Modules (`overlay`, `br_netfilter`)** | `<loaded + persisted>` | ... | ... | `PASS` / `FAIL` |
+| **Sysctl (`iptables`, `ip6tables`, `ip_forward`)** | `<ipt/ip6t/fwd + persisted>` | ... | ... | `PASS` / `FAIL` |
+| **Container Runtime (`containerd` / `SystemdCgroup`)** | `<CONTAINERD> / <SYSTEMD_CGROUP>` | ... | ... | `PASS` / `FAIL` / `PENDING` |
+| **K8s Binaries (`kubeadm` / `kubelet` / `kubectl`)** | `<KUBEADM> / <KUBELET> / <KUBECTL>` | ... | ... | `PASS` / `WARN` / `PENDING` |
+```
+
+Below the table, always include these three concise sections:
+
+1. **Blocking Issues (`FAIL` / `WARN`)**: List every non-`PASS` host-level issue
+   (e.g., duplicate hostnames, active swap, low disk space, missing
    `SystemdCgroup = true`, missing `ip_forward = 1`).
-3. **Pending installations** (e.g., `containerd`, `kubeadm`/`kubelet`/`kubectl`).
-4. **Next step offer**: Ask whether the user wants you to apply specific fixes
+2. **Pending Installations (`PENDING`)**: List uninstalled runtime or Kubernetes
+   components.
+3. **Next Step Offer**: Ask whether the user wants you to apply specific fixes
    (never mutate nodes during a read-only check request).
 
 ## 5. Optional Remediation & Re-Verification
